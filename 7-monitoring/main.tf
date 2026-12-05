@@ -276,6 +276,14 @@ resource "helm_release" "kube_prometheus_stack" {
     kubeEtcd              = { enabled = false }
     kubeProxy             = { enabled = false }
 
+    # Two nodes can never absorb a whole node failing; these would fire forever.
+    defaultRules = {
+      disabled = {
+        KubeMemoryOvercommit = true
+        KubeCPUOvercommit    = true
+      }
+    }
+
     # Rendered by the chart in the same release that installs the
     # PrometheusRule CRD; a separate kubernetes_manifest would fail to plan on
     # the first apply because the CRD does not exist yet.
