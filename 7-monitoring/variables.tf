@@ -74,10 +74,6 @@ variable "probe_targets" {
   default = [
     "https://rutgerpronk.com",
     "https://cdn.rutgerpronk.com/healthz",
-    # ZeroClaw VM by IP: homelab names don't resolve on the nodes. Its firewall
-    # only lets the k3s nodes and Caddy in (homelab-infrastructure, role zeroclaw).
-    "http://192.168.178.218:42617/health",
-    "http://192.168.178.218:42618/someclaw/version",
   ]
 }
 
