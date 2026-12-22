@@ -359,21 +359,22 @@ resource "helm_release" "kube_prometheus_stack" {
           },
           {
             # Every node exporter target: k3s nodes and the node-vms job. Do not
-            # add LXCs to node-vms: lxcfs does not virtualize /proc/vmstat, so
-            # they would report the Proxmox host's swap activity.
-            name = "node-swap"
+            # add LXCs to node-vms: lxcfs does not virtualize /proc/pressure by
+            # default, so they would report the Proxmox host's memory pressure.
+            name = "node-memory"
             rules = [
               {
-                # pswpin/pswpout count 4 KiB pages actually read from/written
-                # to swap. Short bursts are normal on rocky (p99 ~20/s);
-                # 100/s held for 10m only matched one real thrash in 16 days.
-                alert  = "NodeSwapping"
-                expr   = "(rate(node_vmstat_pswpin[5m]) + rate(node_vmstat_pswpout[5m])) * on (instance) group_left (nodename) node_uname_info > 100"
-                for    = "10m"
+                # Swap traffic alone is harmless when idle memory moves out, so
+                # this measures time tasks lose waiting for memory (PSI). Over
+                # 17 days on rocky, 10% matched only the two worst stalls;
+                # every other spike stayed under 9%.
+                alert  = "NodeMemoryPressure"
+                expr   = "rate(node_pressure_memory_waiting_seconds_total[10m]) * on (instance) group_left (nodename) node_uname_info > 0.1"
+                for    = "5m"
                 labels = { severity = "warning" }
                 annotations = {
-                  summary     = "{{ $labels.nodename }} has been swapping for 10m"
-                  description = "{{ $labels.nodename }} ({{ $labels.instance }}) moves {{ $value | humanize }} pages/s (4 KiB) in and out of swap: it is short on memory."
+                  summary     = "{{ $labels.nodename }} is short on memory"
+                  description = "Processes on {{ $labels.nodename }} ({{ $labels.instance }}) spent {{ $value | humanizePercentage }} of the last 10m waiting for memory."
                 }
               },
               {
