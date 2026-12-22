@@ -365,7 +365,7 @@ resource "helm_release" "kube_prometheus_stack" {
             rules = [
               {
                 # pswpin/pswpout count 4 KiB pages actually read from/written
-                # to swap. Short bursts are normal on zeroclaw (p99 ~20/s);
+                # to swap. Short bursts are normal on rocky (p99 ~20/s);
                 # 100/s held for 10m only matched one real thrash in 16 days.
                 alert  = "NodeSwapping"
                 expr   = "(rate(node_vmstat_pswpin[5m]) + rate(node_vmstat_pswpout[5m])) * on (instance) group_left (nodename) node_uname_info > 100"
