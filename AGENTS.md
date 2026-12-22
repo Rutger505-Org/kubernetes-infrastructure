@@ -38,7 +38,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 
 ## Recipes
 
-- **Alert**: rule in the matching group of `kube_prometheus_stack` (`7-monitoring/main.tf`); try the expression in Grafana first. Muting a stock alert: disable it in the chart values, as done for the overcommit alerts.
+- **Alert**: rule in the matching group of `kube_prometheus_stack` (`7-monitoring/main.tf`); try the expression first (PromQL command under Debugging). Muting a stock alert: disable it in the chart values, as done for the overcommit alerts.
 - **HTTP probe**: URL in `probe_targets`; must answer 2xx. Homelab names don't resolve on the nodes: use the IP.
 - **VM metrics**: `ip:9100` in job `node-vms` + role `node_exporter` for that VM in homelab-infrastructure.
 - **Other scrape target**: job in `additional_scrape_configs`.
@@ -75,6 +75,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 ## Debugging
 
 - Read-only kubeconfig: `4-rbac` (README there). Covers pods, logs, events, deployments, replicasets, statefulsets, services, namespaces, PVCs, node/pod metrics, Prometheus service proxy. **Not** nodes, secrets, configmaps, deletes.
+- PromQL without Grafana: `Q='up{job="node-vms"}'; kubectl --kubeconfig ~/.kube/readonly.kubeconfig get --raw "/api/v1/namespaces/monitoring/services/kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=$(jq -rn --arg q "$Q" '$q|@uri')" | jq -c '.data.result[]|[.metric,.value[1]]'`. Over time: `max_over_time(<expr>[7d:5m])`.
 - Broken service: first prove what's deployed. `git fetch --all` (stale `origin/main` invents phantom bugs), check PR status and that the fix's deploy run succeeded. A fix often already exists.
 - LAN probe: `timeout 5 bash -c 'cat </dev/null >/dev/tcp/<ip>/<port>' && echo OPEN`. Service IP also shows in its `IPAllocated` event.
 - Timers/delays: make the delay a `TF_VAR_*` from a repo var, set short (2m), verify in logs, restore and redeploy.
