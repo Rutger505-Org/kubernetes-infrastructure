@@ -376,19 +376,6 @@ resource "helm_release" "kube_prometheus_stack" {
                   summary     = "{{ $labels.nodename }} is short on memory"
                   description = "Processes on {{ $labels.nodename }} ({{ $labels.instance }}) spent {{ $value | humanizePercentage }} of the last 10m waiting for memory."
                 }
-              },
-              {
-                # Hosts without swap report SwapTotal 0 and are skipped.
-                # Linux leaves idle pages in swap long after a spike, so full
-                # swap only matters while little memory is available too.
-                alert  = "NodeSwapUsageHigh"
-                expr   = "((node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes) / node_memory_SwapTotal_bytes and node_memory_SwapTotal_bytes > 0 and node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.25) * on (instance) group_left (nodename) node_uname_info > 0.5"
-                for    = "15m"
-                labels = { severity = "warning" }
-                annotations = {
-                  summary     = "{{ $labels.nodename }} has used over 50% of its swap and is low on memory for 15m"
-                  description = "{{ $labels.nodename }} ({{ $labels.instance }}) uses {{ $value | humanizePercentage }} of its swap, with under 25% of its memory available."
-                }
               }
             ]
           },
