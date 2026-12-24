@@ -376,6 +376,19 @@ resource "helm_release" "kube_prometheus_stack" {
                   summary     = "{{ $labels.nodename }} is short on memory"
                   description = "Processes on {{ $labels.nodename }} ({{ $labels.instance }}) spent {{ $value | humanizePercentage }} of the last 10m waiting for memory."
                 }
+              },
+              {
+                # Guests should not swap at all. Measures pages moved out, not
+                # swap in use: idle pages stay there long after a spike and kept
+                # the alert firing. The 1h window joins bursts into one alert
+                # and resolves it within an hour after swapping stops.
+                alert  = "NodeSwapping"
+                expr   = "increase(node_vmstat_pswpout[1h]) * 4096 * on (instance) group_left (nodename) node_uname_info > 50 * 1024 * 1024"
+                labels = { severity = "warning" }
+                annotations = {
+                  summary     = "{{ $labels.nodename }} is swapping"
+                  description = "{{ $labels.nodename }} ({{ $labels.instance }}) moved {{ $value | humanize1024 }}B of memory to swap in the last hour."
+                }
               }
             ]
           },
