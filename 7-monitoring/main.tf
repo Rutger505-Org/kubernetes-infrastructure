@@ -378,14 +378,16 @@ resource "helm_release" "kube_prometheus_stack" {
                 }
               },
               {
-                # Hosts without swap report SwapTotal 0 and are skipped.
-                alert  = "NodeSwapUsageHigh"
-                expr   = "((node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes) / node_memory_SwapTotal_bytes and node_memory_SwapTotal_bytes > 0) * on (instance) group_left (nodename) node_uname_info > 0.5"
-                for    = "15m"
+                # Guests should not swap at all. Measures pages moved out, not
+                # swap in use: idle pages stay there long after a spike and kept
+                # the alert firing. The 1h window joins bursts into one alert
+                # and resolves it within an hour after swapping stops.
+                alert  = "NodeSwapping"
+                expr   = "increase(node_vmstat_pswpout[1h]) * 4096 * on (instance) group_left (nodename) node_uname_info > 50 * 1024 * 1024"
                 labels = { severity = "warning" }
                 annotations = {
-                  summary     = "{{ $labels.nodename }} has used over 50% of its swap for 15m"
-                  description = "{{ $labels.nodename }} ({{ $labels.instance }}) uses {{ $value | humanizePercentage }} of its swap."
+                  summary     = "{{ $labels.nodename }} is swapping"
+                  description = "{{ $labels.nodename }} ({{ $labels.instance }}) moved {{ $value | humanize1024 }}B of memory to swap in the last hour."
                 }
               }
             ]
