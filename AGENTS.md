@@ -24,7 +24,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 - `7-monitoring/main.tf`:
   - `kubernetes_secret.alertmanager_urls`, `pve_exporter` (deployment + token secret), `helm_release.blackbox_exporter`.
   - `kubernetes_secret.additional_scrape_configs`: jobs `proxmox`, `blackbox-http`, `node-vms` (VM node exporters, targets hardcoded).
-  - `helm_release.kube_prometheus_stack`: rule groups `proxmox`, `node-swap`, `blackbox`; Alertmanager routes/receivers (Discord, watchdog, null); Grafana.
+  - `helm_release.kube_prometheus_stack`: rule groups `proxmox`, `node-memory`, `blackbox`; Alertmanager routes/receivers (Discord, watchdog, null); Grafana.
   - `variables.tf`: `probe_targets`, chart versions, storage/memory sizes. `dashboards/*.json`: Grafana dashboards.
 - `.github/workflows/deploy-infrastructure.yaml`: applies **every module in order on every push to main** (no path filter, so a docs-only merge also runs a full apply) + `workflow_dispatch`.
 - `.github/workflows/deployments.yaml`: reusable workflow the apps call; jobs `configure` (env, tag, hostname) → `build-docker-image` → `deploy-to-kubernetes` | `destroy-pr-environment`.
