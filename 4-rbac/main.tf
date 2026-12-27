@@ -43,8 +43,8 @@ resource "kubernetes_cluster_role" "log_reader" {
   # Proxy only the in-cluster Prometheus Service to query metrics and inspect
   # scrape targets; no access to secrets or other API proxy paths is granted.
   rule {
-    api_groups     = [""]
-    resources      = ["services/proxy"]
+    api_groups = [""]
+    resources  = ["services/proxy"]
     # The API server's proxy route includes the port, and RBAC matches the
     # service/<name>:<port> name as requested by kubectl get --raw.
     resource_names = ["kube-prometheus-stack-prometheus:9090"]

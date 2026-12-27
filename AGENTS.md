@@ -6,12 +6,12 @@ K3s cluster add-ons + the reusable app deploy workflow. This file = where and ho
 
 ```bash
 actionlint                                   # workflows
-tofu fmt -check 7-monitoring                 # only the module you touch: 1-cluster-issuers and 4-rbac aren't formatted
+tofu fmt -check -recursive                   # all modules
 cd 7-monitoring && tofu init -backend=false -input=false >/dev/null && tofu validate -no-color   # offline
 kubectl --kubeconfig ~/.kube/readonly.kubeconfig get pods -A   # read-only, see Debugging
 ```
 
-- No tests and no plan on PRs: a PR runs nothing against the cluster, the merge applies.
+- PRs run no checks and no plan. On main the same three checks gate the apply: one failure and nothing is applied. Run them before merging.
 
 ## Map
 
@@ -26,7 +26,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
   - `kubernetes_secret.additional_scrape_configs`: jobs `proxmox`, `blackbox-http`, `node-vms` (VM node exporters, targets hardcoded).
   - `helm_release.kube_prometheus_stack`: rule groups `proxmox`, `node-memory`, `blackbox`; Alertmanager routes/receivers (Discord, watchdog, null); Grafana.
   - `variables.tf`: `probe_targets`, chart versions, storage/memory sizes. `dashboards/*.json`: Grafana dashboards.
-- `.github/workflows/deploy-infrastructure.yaml`: applies **every module in order on every push to main** (no path filter, so a docs-only merge also runs a full apply) + `workflow_dispatch`.
+- `.github/workflows/deploy-infrastructure.yaml`: applies **every module in order on every push to main** (no path filter, so a docs-only merge also runs a full apply) + `workflow_dispatch`. First gates on actionlint, `tofu fmt` and `tofu validate` of every module.
 - `.github/workflows/deployments.yaml`: reusable workflow the apps call; jobs `configure` (env, tag, hostname) → `build-docker-image` → `deploy-to-kubernetes` | `destroy-pr-environment`.
 - `.github/actions/setup-kubernetes`: kubeconfig + tools; `with-post-step` is vendored (pyTooling).
 
