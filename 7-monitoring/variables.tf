@@ -74,6 +74,7 @@ variable "probe_targets" {
   default = [
     "https://rutgerpronk.com",
     "https://cdn.rutgerpronk.com/healthz",
+    "https://ntfy.rutgerpronk.com/v1/health",
   ]
 }
 

@@ -139,3 +139,12 @@ jobs:
         run: |
           tofu init
           tofu apply -input=false -auto-approve
+
+      - name: OpenTofu Apply ntfy
+        working-directory: ./8-ntfy
+        env:
+          TF_VAR_hostname: ${{ vars.NTFY_HOSTNAME }}
+          TF_VAR_publish_token: ${{ secrets.NTFY_PUBLISH_TOKEN }}
+        run: |
+          tofu init
+          tofu apply -input=false -auto-approve
