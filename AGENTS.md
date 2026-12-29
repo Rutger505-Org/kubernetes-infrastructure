@@ -23,7 +23,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 - `5-seaweedfs`: Service + EndpointSlice to the SeaweedFS VM (`SEAWEEDFS_IP`), IngressRoute for `CDN_HOSTNAME`. The storage itself runs on the VM.
 - `7-monitoring/main.tf`:
   - `kubernetes_secret.alertmanager_urls`, `pve_exporter` (deployment + token secret), `helm_release.blackbox_exporter`.
-  - `kubernetes_secret.additional_scrape_configs`: jobs `proxmox`, `blackbox-http`, `node-vms` (VM node exporters, targets hardcoded).
+  - `kubernetes_secret.additional_scrape_configs`: jobs `proxmox`, `blackbox-http`, `node-vms` (VM node exporters, targets hardcoded), `postgres` (the PostgreSQL container).
   - `helm_release.kube_prometheus_stack`: rule groups `proxmox`, `node-memory`, `blackbox`; Alertmanager routes/receivers (Discord, watchdog, null); Grafana.
   - `variables.tf`: `probe_targets`, chart versions, storage/memory sizes. `dashboards/*.json`: Grafana dashboards.
 - `8-ntfy`: push notices from GitHub webhooks to the updaters on Rutger's machines, `NTFY_HOSTNAME`; config, topics and token in its README.
