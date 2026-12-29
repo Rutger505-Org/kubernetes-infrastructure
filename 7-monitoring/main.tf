@@ -253,6 +253,16 @@ resource "kubernetes_secret" "additional_scrape_configs" {
             targets = ["192.168.178.214:9100", "192.168.178.218:9100"]
           }
         ]
+      },
+      {
+        # LXC in homelab-infrastructure (role postgres). Its node exporter only
+        # reports the service, its disk and its backups.
+        job_name = "postgres"
+        static_configs = [
+          {
+            targets = ["192.168.178.208:9100"]
+          }
+        ]
       }
     ]))
   }
@@ -375,6 +385,41 @@ resource "helm_release" "kube_prometheus_stack" {
                 annotations = {
                   summary     = "{{ $labels.nodename }} is short on memory"
                   description = "Processes on {{ $labels.nodename }} ({{ $labels.instance }}) spent {{ $value | humanizePercentage }} of the last 10m waiting for memory."
+                }
+              }
+            ]
+          },
+          {
+            name = "postgres"
+            rules = [
+              {
+                alert  = "PostgresDown"
+                expr   = "up{job=\"postgres\"} == 0 or node_systemd_unit_state{job=\"postgres\", name=~\"postgresql@.+\", state=\"active\"} == 0"
+                for    = "5m"
+                labels = { severity = "critical" }
+                annotations = {
+                  summary     = "PostgreSQL is down"
+                  description = "Apps cannot reach their database. The service, its container or its Proxmox node is down."
+                }
+              },
+              {
+                alert  = "PostgresBackupOld"
+                expr   = "time() - postgres_backup_last_success_timestamp_seconds > 2 * 86400"
+                for    = "1h"
+                labels = { severity = "critical" }
+                annotations = {
+                  summary     = "No PostgreSQL backup for {{ $value | humanizeDuration }}"
+                  description = "journalctl -u postgres-backup on the postgres container shows the error."
+                }
+              },
+              {
+                alert  = "PostgresDiskFillingUp"
+                expr   = "1 - node_filesystem_avail_bytes{job=\"postgres\", mountpoint=\"/var/lib/postgresql\"} / node_filesystem_size_bytes{job=\"postgres\", mountpoint=\"/var/lib/postgresql\"} > 0.8"
+                for    = "15m"
+                labels = { severity = "warning" }
+                annotations = {
+                  summary     = "The PostgreSQL disk is {{ $value | humanizePercentage }} full"
+                  description = "Raise data_disk_size of postgres in homelab-infrastructure ansible/inventory.yml."
                 }
               }
             ]

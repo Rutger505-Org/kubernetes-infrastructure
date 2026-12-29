@@ -27,7 +27,7 @@ kubectl config view --raw --minify \
   -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d > server-ca.crt
 
 k="kubectl config --kubeconfig readonly.kubeconfig"
-$k set-cluster homelab --server https://192.168.178.201:6443 \
+$k set-cluster homelab --server https://192.168.178.204:6443 \
   --certificate-authority server-ca.crt --embed-certs
 $k set-credentials readonly --client-certificate readonly.crt \
   --client-key readonly.key --embed-certs
