@@ -1,6 +1,6 @@
 # kubernetes-infrastructure
 
-K3s cluster add-ons + the reusable app deploy workflow. This file = where and how to change things; README.md and `4-rbac`, `5-seaweedfs`, `7-monitoring`, `8-ntfy` READMEs = depth. Cluster/VM side (k3s, Traefik IP + HTTP/3, SeaweedFS VM, Caddy, CA bundle) lives in Rutger505-Org/homelab-infrastructure.
+K3s cluster add-ons + the reusable app deploy workflow. This file = where and how to change things; README.md and `4-rbac`, `5-seaweedfs`, `7-monitoring`, `8-ntfy`, `10-postgres` READMEs = depth. Cluster/VM side (k3s, Traefik IP + HTTP/3, SeaweedFS VM, Caddy, CA bundle) lives in Rutger505-Org/homelab-infrastructure.
 
 ## Commands
 
@@ -24,9 +24,10 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 - `7-monitoring/main.tf`:
   - `kubernetes_secret.alertmanager_urls`, `pve_exporter` (deployment + token secret), `helm_release.blackbox_exporter`.
   - `kubernetes_secret.additional_scrape_configs`: jobs `proxmox`, `blackbox-http`, `node-vms` (VM node exporters, targets hardcoded).
-  - `helm_release.kube_prometheus_stack`: rule groups `proxmox`, `node-memory`, `blackbox`; Alertmanager routes/receivers (Discord, watchdog, null); Grafana.
+  - `helm_release.kube_prometheus_stack`: rule groups `proxmox`, `node-memory`, `blackbox`, `postgres`; Alertmanager routes/receivers (Discord, watchdog, null); Grafana.
   - `variables.tf`: `probe_targets`, chart versions, storage/memory sizes. `dashboards/*.json`: Grafana dashboards.
 - `8-ntfy`: push notices from GitHub webhooks to the updaters on Rutger's machines, `NTFY_HOSTNAME`; config, topics and token in its README.
+- `9-postgres-operator`: CloudNativePG + its Barman Cloud backup plugin, each twice. `10-postgres`: the one Postgres cluster for all apps, a copy per node, backups to a bucket outside the house. Read its README before touching either.
 - `.github/workflows/deploy-infrastructure.yaml`: applies **every module in order on every push to main** (no path filter, so a docs-only merge also runs a full apply) + `workflow_dispatch`. First gates on actionlint, `tofu fmt` and `tofu validate` of every module.
 - `.github/workflows/deployments.yaml`: reusable workflow the apps call; jobs `configure` (env, tag, hostname) → `build-docker-image` → `deploy-to-kubernetes` | `destroy-pr-environment`.
 - `.github/actions/setup-kubernetes`: kubeconfig + tools; `with-post-step` is vendored (pyTooling).

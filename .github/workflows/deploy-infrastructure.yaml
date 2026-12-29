@@ -148,3 +148,20 @@ jobs:
         run: |
           tofu init
           tofu apply -input=false -auto-approve
+
+      - name: OpenTofu Apply Postgres Operator
+        working-directory: ./9-postgres-operator
+        run: |
+          tofu init
+          tofu apply -input=false -auto-approve
+
+      - name: OpenTofu Apply Postgres
+        working-directory: ./10-postgres
+        env:
+          TF_VAR_backup_endpoint: ${{ vars.POSTGRES_BACKUP_ENDPOINT }}
+          TF_VAR_backup_bucket: ${{ vars.POSTGRES_BACKUP_BUCKET }}
+          TF_VAR_backup_access_key_id: ${{ secrets.POSTGRES_BACKUP_ACCESS_KEY_ID }}
+          TF_VAR_backup_secret_access_key: ${{ secrets.POSTGRES_BACKUP_SECRET_ACCESS_KEY }}
+        run: |
+          tofu init
+          tofu apply -input=false -auto-approve
