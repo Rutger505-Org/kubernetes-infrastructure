@@ -1,0 +1,36 @@
+{
+	# A reload waits for the old config's connections to close, by default
+	# forever. Cut long-lived ones (websockets, idle HTTP/2) off after 10s.
+	grace_period 10s
+}
+
+:8080 {
+	respond /healthz 200
+}
+
+${domain}, *.${domain} {
+	tls /certificate/tls.crt /certificate/tls.key
+
+%{ for name, route in routes ~}
+	@${name} host ${name}.${domain}
+	handle @${name} {
+		reverse_proxy ${route.upstream}%{ if route.insecure_tls } {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}%{ endif }
+	}
+
+%{ endfor ~}
+	# The bare domain: a page linking every route above.
+	@index host ${domain}
+	handle @index {
+		root * /etc/caddy
+		rewrite * /index.html
+		file_server
+	}
+
+	handle {
+		respond "Unknown service" 404
+	}
+}

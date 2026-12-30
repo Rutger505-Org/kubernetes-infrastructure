@@ -1,6 +1,6 @@
 # kubernetes-infrastructure
 
-K3s cluster add-ons + the reusable app deploy workflow. This file = where and how to change things; README.md and `4-rbac`, `5-seaweedfs`, `7-monitoring`, `8-ntfy`, `10-postgres` READMEs = depth. Cluster/VM side (k3s, Traefik IP + HTTP/3, SeaweedFS VM, Caddy, CA bundle) lives in Rutger505-Org/homelab-infrastructure.
+K3s cluster add-ons + the reusable app deploy workflow. This file = where and how to change things; README.md and `4-rbac`, `5-seaweedfs`, `7-monitoring`, `8-ntfy`, `10-postgres`, `11-reverse-proxy` READMEs = depth. Cluster/VM side (k3s, Traefik IP + HTTP/3, SeaweedFS VM, Caddy, CA bundle) lives in Rutger505-Org/homelab-infrastructure.
 
 ## Commands
 
@@ -28,6 +28,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
   - `variables.tf`: `probe_targets`, chart versions, storage/memory sizes. `dashboards/*.json`: Grafana dashboards.
 - `8-ntfy`: push notices from GitHub webhooks to the updaters on Rutger's machines, `NTFY_HOSTNAME`; config, topics and token in its README.
 - `9-postgres-operator`: CloudNativePG + its Barman Cloud backup plugin, each twice. `10-postgres`: the one Postgres cluster for all apps, a copy per node, backups on the SeaweedFS VM. Read its README before touching either.
+- `11-reverse-proxy`: Caddy for `*.homelab.rutgerpronk.com`, LAN only. New LAN service = entry in its `routes`.
 - `.github/workflows/deploy-infrastructure.yaml`: applies **every module in order on every push to main** (no path filter, so a docs-only merge also runs a full apply) + `workflow_dispatch`. First gates on actionlint, `tofu fmt` and `tofu validate` of every module.
 - `.github/workflows/deployments.yaml`: reusable workflow the apps call; jobs `configure` (env, tag, hostname) → `build-docker-image` → `deploy-to-kubernetes` | `destroy-pr-environment`.
 - `.github/actions/setup-kubernetes`: kubeconfig + tools; `with-post-step` is vendored (pyTooling).
@@ -71,7 +72,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 ## MetalLB IPs
 
 - Pool `METALLB_IP_ADDRESSES` (repo var) = `192.168.178.230-250`, `autoAssign = false`: a LoadBalancer Service without an explicit IP gets none.
-- Pick by hand. Taken: `.230` Traefik (homelab-infrastructure `k3s_traefik_ip`), `.231` Grafana (`7-monitoring` `grafana_load_balancer_ip`), `.233` relay LiveKit media (relay `deploy/main.tf`), `.234` finance (finance `deploy/main.tf`). Free: `.232`, `.235`+.
+- Pick by hand. Taken: `.230` Traefik (homelab-infrastructure `k3s_traefik_ip`), `.231` Grafana (`7-monitoring` `grafana_load_balancer_ip`), `.232` reverse proxy (`11-reverse-proxy`), `.233` relay LiveKit media (relay `deploy/main.tf`), `.234` finance (finance `deploy/main.tf`). `.235` is planned for music-library. Free: `.236`+.
 - IPs are claimed across repos; check the live cluster too: `kubectl get svc -A | grep LoadBalancer`.
 
 ## Debugging
