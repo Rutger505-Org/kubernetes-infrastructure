@@ -425,6 +425,53 @@ resource "helm_release" "kube_prometheus_stack" {
             ]
           },
           {
+            # 10-postgres. A copy that is missing because its node is off is ProxmoxNodeDown's.
+            name = "postgres-cluster"
+            rules = [
+              {
+                alert  = "PostgresClusterDown"
+                expr   = "absent(cnpg_pg_replication_in_recovery{namespace=\"postgres\"} == 0)"
+                for    = "5m"
+                labels = { severity = "critical" }
+                annotations = {
+                  summary     = "The Postgres cluster has no primary"
+                  description = "No copy accepts writes for 5 minutes, so apps cannot reach their database."
+                }
+              },
+              {
+                alert  = "PostgresClusterReplicaBehind"
+                expr   = "cnpg_pg_replication_lag{namespace=\"postgres\"} > 300 or cnpg_pg_replication_in_recovery{namespace=\"postgres\"} > cnpg_pg_replication_is_wal_receiver_up{namespace=\"postgres\"}"
+                for    = "15m"
+                labels = { severity = "warning" }
+                annotations = {
+                  summary     = "Postgres copy {{ $labels.pod }} does not follow the primary"
+                  description = "It would lose data as the next primary. A copy that was off for long first catches up from the backups."
+                }
+              },
+              # Kept while archiving fails, whatever max_wal_size says.
+              {
+                alert  = "PostgresClusterArchiveFailing"
+                expr   = "cnpg_pg_stat_archiver_last_failed_time{namespace=\"postgres\"} > cnpg_pg_stat_archiver_last_archived_time{namespace=\"postgres\"} and on (pod) cnpg_pg_replication_in_recovery{namespace=\"postgres\"} == 0"
+                for    = "15m"
+                labels = { severity = "critical" }
+                annotations = {
+                  summary     = "Postgres cannot copy its changes to the backup bucket"
+                  description = "WAL piles up on the root disk of {{ $labels.pod }}'s node until it is full. Check the bucket and its key."
+                }
+              },
+              {
+                alert  = "PostgresClusterBackupOld"
+                expr   = "time() - max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=\"postgres\"}) > 2 * 86400"
+                for    = "1h"
+                labels = { severity = "critical" }
+                annotations = {
+                  summary     = "No backup of the Postgres cluster for over 2 days"
+                  description = "kubectl -n postgres get backups shows the error."
+                }
+              }
+            ]
+          },
+          {
             name = "blackbox"
             rules = [
               {
