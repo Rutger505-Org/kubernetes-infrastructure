@@ -72,7 +72,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 ## MetalLB IPs
 
 - Pool `METALLB_IP_ADDRESSES` (repo var) = `192.168.178.230-250` and `.207`, `autoAssign = false`: a LoadBalancer Service without an explicit IP gets none.
-- Pick by hand. Taken: `.207` reverse proxy (`11-reverse-proxy`), `.230` Traefik (homelab-infrastructure `k3s_traefik_ip`), `.231` Grafana (`7-monitoring` `grafana_load_balancer_ip`), `.233` relay LiveKit media (relay `deploy/main.tf`), `.234` finance (finance `deploy/main.tf`). `.235` is planned for music-library. Free: `.232`, `.236`+.
+- Pick by hand. Taken: `.207` reverse proxy (`11-reverse-proxy`), `.230` Traefik (homelab-infrastructure `k3s_traefik_ip`), `.231` Grafana (`7-monitoring` `grafana_load_balancer_ip`), `.233` relay LiveKit media (relay `deploy/main.tf`), `.234` finance (finance `deploy/main.tf`). Free: `.232`, `.235`+.
 - IPs are claimed across repos; check the live cluster too: `kubectl get svc -A | grep LoadBalancer`.
 
 ## Debugging

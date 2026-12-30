@@ -22,6 +22,7 @@ variable "routes" {
     finance         = { upstream = "http://finance-service.finance-production.svc.cluster.local:80" }
     grafana         = { upstream = "http://kube-prometheus-stack-grafana.monitoring.svc.cluster.local:80" }
     home-assistant  = { upstream = "http://192.168.178.215:8123" }
+    music           = { upstream = "http://gateway.music-production.svc.cluster.local:80" }
     proxmox-klaas   = { upstream = "https://192.168.178.198:8006", insecure_tls = true }
     proxmox-lade    = { upstream = "https://192.168.178.200:8006", insecure_tls = true }
     proxmox-prodesk = { upstream = "https://192.168.178.199:8006", insecure_tls = true }
