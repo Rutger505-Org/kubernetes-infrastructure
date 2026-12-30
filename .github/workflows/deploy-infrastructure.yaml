@@ -169,3 +169,12 @@ jobs:
         run: |
           tofu init
           tofu apply -input=false -auto-approve
+
+      - name: OpenTofu Apply Reverse Proxy
+        working-directory: ./11-reverse-proxy
+        env:
+          TF_VAR_cert_email: ${{ vars.CERT_EMAIL }}
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          tofu init
+          tofu apply -input=false -auto-approve
