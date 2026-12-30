@@ -24,13 +24,13 @@ variable "grafana_admin_password" {
 }
 
 variable "grafana_hostname" {
-  description = "LAN hostname Grafana is served on by Caddy on the reverse-proxy VM (homelab-infrastructure)"
+  description = "LAN hostname Grafana is served on by 11-reverse-proxy"
   type        = string
   default     = "grafana.homelab.rutgerpronk.com"
 }
 
 variable "grafana_load_balancer_ip" {
-  description = "MetalLB address of the Grafana Service, Caddy's upstream. Must not be port-forwarded by the router."
+  description = "MetalLB address of the Grafana Service. Must not be port-forwarded by the router."
   type        = string
   default     = "192.168.178.231"
 }
