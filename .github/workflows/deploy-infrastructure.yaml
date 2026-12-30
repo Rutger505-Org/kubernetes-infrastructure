@@ -148,3 +148,24 @@ jobs:
         run: |
           tofu init
           tofu apply -input=false -auto-approve
+
+      - name: OpenTofu Apply Postgres Operator
+        working-directory: ./9-postgres-operator
+        run: |
+          tofu init
+          tofu apply -input=false -auto-approve
+
+      - name: OpenTofu Apply Postgres
+        working-directory: ./10-postgres
+        env:
+          TF_VAR_backup_access_key_id: ${{ secrets.SEAWEEDFS_POSTGRES_CLUSTER_ACCESS_KEY }}
+          TF_VAR_backup_secret_access_key: ${{ secrets.SEAWEEDFS_POSTGRES_CLUSTER_SECRET_KEY }}
+          TF_VAR_database_passwords: |
+            {
+              "finance"       = "${{ secrets.POSTGRES_FINANCE_PASSWORD }}"
+              "karaoke-type"  = "${{ secrets.POSTGRES_KARAOKE_TYPE_PASSWORD }}"
+              "next-template" = "${{ secrets.POSTGRES_NEXT_TEMPLATE_PASSWORD }}"
+            }
+        run: |
+          tofu init
+          tofu apply -input=false -auto-approve

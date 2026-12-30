@@ -87,7 +87,7 @@ variable "prometheus_retention" {
 variable "prometheus_retention_size" {
   description = "Max on-disk TSDB size; oldest blocks go first. local-path PVCs share the node's root disk and don't enforce prometheus_storage_size"
   type        = string
-  default     = "6GB"
+  default     = "4GB"
 }
 
 variable "prometheus_storage_size" {
