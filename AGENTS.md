@@ -1,6 +1,6 @@
 # kubernetes-infrastructure
 
-K3s cluster add-ons + the reusable app deploy workflow. This file = where and how to change things; README.md and `4-rbac`, `5-seaweedfs`, `7-monitoring`, `8-ntfy`, `10-postgres`, `11-reverse-proxy` READMEs = depth. Cluster/VM side (k3s, Traefik IP + HTTP/3, SeaweedFS VM, Caddy, CA bundle) lives in Rutger505-Org/homelab-infrastructure.
+K3s cluster add-ons + the reusable app deploy workflow. This file = where and how to change things; README.md and `4-rbac`, `5-seaweedfs`, `7-monitoring`, `8-ntfy`, `10-postgres`, `11-reverse-proxy` READMEs = depth. Cluster/VM side (k3s, Traefik IP + HTTP/3, SeaweedFS VM, CA bundle) lives in Rutger505-Org/homelab-infrastructure.
 
 ## Commands
 
@@ -71,8 +71,8 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 
 ## MetalLB IPs
 
-- Pool `METALLB_IP_ADDRESSES` (repo var) = `192.168.178.230-250`, `autoAssign = false`: a LoadBalancer Service without an explicit IP gets none.
-- Pick by hand. Taken: `.230` Traefik (homelab-infrastructure `k3s_traefik_ip`), `.231` Grafana (`7-monitoring` `grafana_load_balancer_ip`), `.232` reverse proxy (`11-reverse-proxy`), `.233` relay LiveKit media (relay `deploy/main.tf`), `.234` finance (finance `deploy/main.tf`). `.235` is planned for music-library. Free: `.236`+.
+- Pool `METALLB_IP_ADDRESSES` (repo var) = `192.168.178.230-250` and `.207`, `autoAssign = false`: a LoadBalancer Service without an explicit IP gets none.
+- Pick by hand. Taken: `.207` reverse proxy (`11-reverse-proxy`), `.230` Traefik (homelab-infrastructure `k3s_traefik_ip`), `.231` Grafana (`7-monitoring` `grafana_load_balancer_ip`), `.233` relay LiveKit media (relay `deploy/main.tf`), `.234` finance (finance `deploy/main.tf`). `.235` is planned for music-library. Free: `.232`, `.236`+.
 - IPs are claimed across repos; check the live cluster too: `kubectl get svc -A | grep LoadBalancer`.
 
 ## Debugging

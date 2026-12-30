@@ -5,9 +5,9 @@ variable "domain" {
 }
 
 variable "load_balancer_ip" {
-  description = "MetalLB address, only for the LAN and the tailnet. The router must not forward to it"
+  description = "MetalLB address, only for the LAN and the tailnet. The router must not forward to it. Rutger505/workstation recognises the home network by it"
   type        = string
-  default     = "192.168.178.232"
+  default     = "192.168.178.207"
 }
 
 variable "routes" {
@@ -27,6 +27,7 @@ variable "routes" {
     proxmox-prodesk = { upstream = "https://192.168.178.199:8006", insecure_tls = true }
     seaweedfs       = { upstream = "http://192.168.178.214:23646" }
     t3-code         = { upstream = "http://192.168.178.218:3773" }
+    t3-code-temp    = { upstream = "http://192.168.178.219:3773" }
   }
 }
 

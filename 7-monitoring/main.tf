@@ -647,7 +647,7 @@ resource "helm_release" "kube_prometheus_stack" {
       ingress = { enabled = false }
 
       # LAN-only: its own MetalLB address, which the router does not forward.
-      # Caddy on the reverse-proxy VM serves it as https://${var.grafana_hostname}.
+      # 11-reverse-proxy serves it as https://${var.grafana_hostname}.
       service = {
         type           = "LoadBalancer"
         loadBalancerIP = var.grafana_load_balancer_ip
