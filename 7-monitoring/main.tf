@@ -277,6 +277,26 @@ resource "helm_release" "kube_prometheus_stack" {
     kubeEtcd              = { enabled = false }
     kubeProxy             = { enabled = false }
 
+    # One k3s process serves the metrics of every component on both the API
+    # server's and the kubelet's endpoint: keep the first, or all are stored twice.
+    kubelet = {
+      serviceMonitor = {
+        metricRelabelings = [
+          {
+            action       = "drop"
+            sourceLabels = ["__name__"]
+            regex        = "(apiserver|etcd|scheduler|workqueue)_.+"
+          },
+          # The chart's own default, which this list replaces.
+          {
+            action       = "drop"
+            sourceLabels = ["__name__", "le"]
+            regex        = "(csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\\.0)?"
+          }
+        ]
+      }
+    }
+
     # The stock node alerts only print `instance`: name the node, not its address.
     "prometheus-node-exporter" = {
       prometheus = {
