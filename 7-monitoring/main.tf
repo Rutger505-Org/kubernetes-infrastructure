@@ -250,7 +250,12 @@ resource "kubernetes_secret" "additional_scrape_configs" {
         job_name = "node-vms"
         static_configs = [
           {
-            targets = ["192.168.178.214:9100", "192.168.178.218:9100"]
+            targets = ["192.168.178.214:9100"]
+            labels  = { instance = "seaweedfs" }
+          },
+          {
+            targets = ["192.168.178.218:9100"]
+            labels  = { instance = "rocky" }
           }
         ]
       }
@@ -275,6 +280,20 @@ resource "helm_release" "kube_prometheus_stack" {
     kubeScheduler         = { enabled = false }
     kubeEtcd              = { enabled = false }
     kubeProxy             = { enabled = false }
+
+    # The stock node alerts only print `instance`: name the node, not its address.
+    "prometheus-node-exporter" = {
+      prometheus = {
+        monitor = {
+          relabelings = [
+            {
+              sourceLabels = ["__meta_kubernetes_pod_node_name"]
+              targetLabel  = "instance"
+            }
+          ]
+        }
+      }
+    }
 
     # Two nodes can never absorb a whole node failing; these would fire forever.
     defaultRules = {
@@ -369,12 +388,12 @@ resource "helm_release" "kube_prometheus_stack" {
                 # 17 days on rocky, 10% matched only the two worst stalls;
                 # every other spike stayed under 9%.
                 alert  = "NodeMemoryPressure"
-                expr   = "rate(node_pressure_memory_waiting_seconds_total[10m]) * on (instance) group_left (nodename) node_uname_info > 0.1"
+                expr   = "rate(node_pressure_memory_waiting_seconds_total[10m]) > 0.1"
                 for    = "5m"
                 labels = { severity = "warning" }
                 annotations = {
-                  summary     = "{{ $labels.nodename }} is short on memory"
-                  description = "Processes on {{ $labels.nodename }} ({{ $labels.instance }}) spent {{ $value | humanizePercentage }} of the last 10m waiting for memory."
+                  summary     = "{{ $labels.instance }} is short on memory"
+                  description = "Processes on {{ $labels.instance }} spent {{ $value | humanizePercentage }} of the last 10m waiting for memory."
                 }
               }
             ]

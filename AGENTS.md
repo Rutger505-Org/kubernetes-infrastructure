@@ -43,7 +43,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 
 - **Alert**: rule in the matching group of `kube_prometheus_stack` (`7-monitoring/main.tf`); try the expression first (PromQL command under Debugging). Muting a stock alert: disable it in the chart values, as done for the overcommit alerts.
 - **HTTP probe**: URL in `probe_targets`; must answer 2xx. Homelab names don't resolve on the nodes: use the IP.
-- **VM metrics**: `ip:9100` in job `node-vms` + role `node_exporter` for that VM in homelab-infrastructure.
+- **VM metrics**: `ip:9100` in job `node-vms`, with the VM name as `instance` label (alerts print it), + role `node_exporter` for that VM in homelab-infrastructure.
 - **Other scrape target**: job in `additional_scrape_configs`.
 - **Dashboard**: JSON in `7-monitoring/dashboards/`; an export from Grafana needs its `DS_PROMETHEUS` input resolved.
 - **Chart bump**: pinned version in the module (`7-monitoring`: `variables.tf`). Versions: `curl -s https://<repo>/index.yaml`; read `values.yaml` from the tarball URL in the index (may be GitHub release assets).
