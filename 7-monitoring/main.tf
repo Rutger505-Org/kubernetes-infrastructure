@@ -30,6 +30,8 @@ locals {
   alertmanager_secrets_dir = "/etc/alertmanager/secrets/${kubernetes_secret.alertmanager_urls.metadata[0].name}"
   watchdog_enabled         = var.watchdog_ping_url != ""
   discord_mention          = var.discord_user_id != "" ? "<@${var.discord_user_id}>" : ""
+  # Alert annotation template: the k3s node behind an ip:port `instance`.
+  node_of_instance = "{{ with printf \"kube_node_info{internal_ip='%s'}\" (reReplaceAll \":.*\" \"\" $labels.instance) | query }}{{ . | first | label \"node\" }}{{ else }}{{ $labels.instance }}{{ end }}"
 }
 
 resource "kubernetes_namespace" "monitoring" {
@@ -197,19 +199,18 @@ resource "kubernetes_secret" "additional_scrape_configs" {
           cluster = ["1"]
           node    = ["1"]
         }
+        # An unreachable host has no metrics to take its name from, so the name
+        # comes from the target list.
         static_configs = [
-          {
-            targets = var.proxmox_targets
+          for name, address in var.proxmox_targets : {
+            targets = [address]
+            labels  = { instance = name }
           }
         ]
         relabel_configs = [
           {
             source_labels = ["__address__"]
             target_label  = "__param_target"
-          },
-          {
-            source_labels = ["__param_target"]
-            target_label  = "instance"
           },
           {
             target_label = "__address__"
@@ -295,6 +296,16 @@ resource "helm_release" "kube_prometheus_stack" {
       disabled = {
         KubeMemoryOvercommit = true
         KubeCPUOvercommit    = true
+      }
+      # The API servers' scrape targets carry no node name, so these two look it
+      # up by address when they fire.
+      additionalRuleAnnotations = {
+        KubeClientErrors = {
+          description = "The API server on ${local.node_of_instance} gets errors on {{ $value | humanizePercentage }} of its own API requests."
+        }
+        KubeAggregatedAPIErrors = {
+          description = "The API server on ${local.node_of_instance} reports {{ $labels.reason }} errors for aggregated API {{ $labels.name }}."
+        }
       }
     }
 
