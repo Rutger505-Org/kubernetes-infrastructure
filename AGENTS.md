@@ -24,7 +24,7 @@ One numbered dir per module, each a **standalone OpenTofu root**: backend `"kube
 - `7-monitoring/main.tf`:
   - `kubernetes_secret.alertmanager_urls`, `pve_exporter` (deployment + token secret), `helm_release.blackbox_exporter`.
   - `kubernetes_secret.additional_scrape_configs`: jobs `proxmox`, `blackbox-http`, `node-vms` (VM node exporters, targets hardcoded).
-  - `helm_release.kube_prometheus_stack`: rule groups `proxmox`, `node-memory`, `node-vms`, `notifications`, `postgres-cluster`, `blackbox`; Alertmanager routes/receivers (Discord, watchdog, null); Grafana.
+  - `helm_release.kube_prometheus_stack`: rule groups `proxmox`, `node-memory`, `node-vms`, `app-crashes`, `notifications`, `postgres-cluster`, `blackbox`; Alertmanager routes/receivers (Discord, watchdog, null); Grafana.
   - `variables.tf`: `probe_targets`, chart versions, storage/memory sizes. `dashboards/*.json`: Grafana dashboards.
 - `8-ntfy`: push notices from GitHub webhooks to the updaters on Rutger's machines, `NTFY_HOSTNAME`; config, topics and token in its README.
 - `9-postgres-operator`: CloudNativePG + its Barman Cloud backup plugin, each twice. `10-postgres`: the one Postgres cluster for all apps, a copy per node, backups on the SeaweedFS VM. Read its README before touching either.
