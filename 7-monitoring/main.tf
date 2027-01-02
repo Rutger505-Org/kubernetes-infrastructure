@@ -316,10 +316,18 @@ resource "helm_release" "kube_prometheus_stack" {
       disabled = {
         KubeMemoryOvercommit = true
         KubeCPUOvercommit    = true
+
+        # Both fire on one missed watchdog ping. Replaced by NotificationsFailing.
+        AlertmanagerFailedToSendAlerts        = true
+        AlertmanagerClusterFailedToSendAlerts = true
       }
       # The API servers' scrape targets carry no node name, so these two look it
       # up by address when they fire.
       additionalRuleAnnotations = {
+        KubeClientCertificateExpiration = {
+          summary     = "A kubeconfig for the Kubernetes API is about to expire"
+          description = "k3s renews its own certificates when it restarts, but never a copy in a kubeconfig. If this only fires during deploys, it is the KUBECONFIG secret of GitHub Actions: issue a new one with 4-rbac/README.md."
+        }
         KubeClientErrors = {
           description = "The API server on ${local.node_of_instance} gets errors on {{ $value | humanizePercentage }} of its own API requests."
         }
@@ -425,6 +433,49 @@ resource "helm_release" "kube_prometheus_stack" {
             ]
           },
           {
+            # The chart's disk and service alerts only look at the k3s nodes.
+            name = "node-vms"
+            rules = [
+              {
+                alert  = "VmDiskFillingUp"
+                expr   = "(1 - node_filesystem_avail_bytes{job=\"node-vms\",fstype!~\"tmpfs|ramfs|vfat\"} / node_filesystem_size_bytes) * on (instance) group_left (nodename) node_uname_info > 0.85"
+                for    = "30m"
+                labels = { severity = "warning" }
+                annotations = {
+                  summary     = "The disk of {{ $labels.nodename }} is filling up"
+                  description = "{{ $labels.mountpoint }} is {{ $value | humanizePercentage }} full."
+                }
+              },
+              {
+                # Only VMs whose node exporter runs the systemd collector: on by
+                # default on Debian, off on Arch (rocky).
+                alert  = "VmServiceFailed"
+                expr   = "(node_systemd_unit_state{job=\"node-vms\",state=\"failed\"} == 1) * on (instance) group_left (nodename) node_uname_info"
+                for    = "5m"
+                labels = { severity = "warning" }
+                annotations = {
+                  summary     = "{{ $labels.name }} failed on {{ $labels.nodename }}"
+                  description = "systemd does not start it again by itself."
+                }
+              }
+            ]
+          },
+          {
+            name = "notifications"
+            rules = [
+              {
+                alert  = "NotificationsFailing"
+                expr   = "sum by (integration) (rate(alertmanager_notifications_failed_total[15m])) / sum by (integration) (rate(alertmanager_notifications_total[15m])) > 0.5"
+                for    = "15m"
+                labels = { severity = "warning" }
+                annotations = {
+                  summary     = "Alertmanager cannot deliver to {{ $labels.integration }}"
+                  description = "{{ $value | humanizePercentage }} of the notifications failed for 15m. discord is the alert channel, webhook the watchdog ping."
+                }
+              }
+            ]
+          },
+          {
             # 10-postgres. A copy that is missing because its node is off is ProxmoxNodeDown's.
             name = "postgres-cluster"
             rules = [
@@ -485,12 +536,13 @@ resource "helm_release" "kube_prometheus_stack" {
                 }
               },
               {
+                # Normally under 0.1s. The probe gives up after 5s, which is SiteDown.
                 alert  = "SiteSlow"
-                expr   = "probe_duration_seconds > 5"
-                for    = "15m"
+                expr   = "probe_duration_seconds > 1"
+                for    = "5m"
                 labels = { severity = "warning" }
                 annotations = {
-                  summary = "{{ $labels.instance }} takes over 5s to respond"
+                  summary = "{{ $labels.instance }} takes over 1s to respond"
                 }
               },
               {
