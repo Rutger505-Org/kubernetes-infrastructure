@@ -250,12 +250,7 @@ resource "kubernetes_secret" "additional_scrape_configs" {
         job_name = "node-vms"
         static_configs = [
           {
-            targets = ["192.168.178.214:9100"]
-            labels  = { instance = "seaweedfs" }
-          },
-          {
-            targets = ["192.168.178.218:9100"]
-            labels  = { instance = "rocky" }
+            targets = ["192.168.178.214:9100", "192.168.178.218:9100"]
           }
         ]
       }
@@ -338,11 +333,11 @@ resource "helm_release" "kube_prometheus_stack" {
                 # Only guests set to start on boot: templates and guests that
                 # are deliberately kept off would otherwise alert forever.
                 alert  = "ProxmoxGuestStopped"
-                expr   = "max by (id) (pve_up{id=~\"(qemu|lxc)/.*\"}) == 0 and on(id) max by (id) (pve_onboot_status) == 1"
+                expr   = "(max by (id) (pve_up{id=~\"(qemu|lxc)/.*\"}) == 0 and on(id) max by (id) (pve_onboot_status) == 1) * on (id) group_left (name) max by (id, name) (pve_guest_info)"
                 for    = "10m"
                 labels = { severity = "warning" }
                 annotations = {
-                  summary = "Proxmox guest {{ $labels.id }} has been stopped for 10m"
+                  summary = "{{ $labels.name }} ({{ $labels.id }}) has been stopped for 10m"
                 }
               },
               {
@@ -367,11 +362,11 @@ resource "helm_release" "kube_prometheus_stack" {
                 # LXC only: Proxmox reports a VM's memory from outside the guest,
                 # where page cache counts as used, so healthy VMs sit near 100%.
                 alert  = "ProxmoxContainerMemoryHigh"
-                expr   = "max by (id) (pve_memory_usage_bytes{id=~\"lxc/.*\"}) / max by (id) (pve_memory_size_bytes{id=~\"lxc/.*\"}) > 0.95"
+                expr   = "(max by (id) (pve_memory_usage_bytes{id=~\"lxc/.*\"}) / max by (id) (pve_memory_size_bytes{id=~\"lxc/.*\"}) > 0.95) * on (id) group_left (name) max by (id, name) (pve_guest_info)"
                 for    = "15m"
                 labels = { severity = "warning" }
                 annotations = {
-                  summary = "Proxmox container {{ $labels.id }} has used over 95% of its memory for 15m"
+                  summary = "{{ $labels.name }} ({{ $labels.id }}) has used over 95% of its memory for 15m"
                 }
               }
             ]
@@ -388,12 +383,12 @@ resource "helm_release" "kube_prometheus_stack" {
                 # 17 days on rocky, 10% matched only the two worst stalls;
                 # every other spike stayed under 9%.
                 alert  = "NodeMemoryPressure"
-                expr   = "rate(node_pressure_memory_waiting_seconds_total[10m]) > 0.1"
+                expr   = "rate(node_pressure_memory_waiting_seconds_total[10m]) * on (instance) group_left (nodename) node_uname_info > 0.1"
                 for    = "5m"
                 labels = { severity = "warning" }
                 annotations = {
-                  summary     = "{{ $labels.instance }} is short on memory"
-                  description = "Processes on {{ $labels.instance }} spent {{ $value | humanizePercentage }} of the last 10m waiting for memory."
+                  summary     = "{{ $labels.nodename }} is short on memory"
+                  description = "Processes on {{ $labels.nodename }} spent {{ $value | humanizePercentage }} of the last 10m waiting for memory."
                 }
               }
             ]
