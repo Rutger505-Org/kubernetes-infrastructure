@@ -447,28 +447,52 @@ resource "helm_release" "kube_prometheus_stack" {
                   description = "{{ $labels.mountpoint }} is {{ $value | humanizePercentage }} full."
                 }
               },
+              # Every failure counts, also one that fixes itself. A service that
+              # proves noisy gets an exception by name here, not a higher limit
+              # for all of them. The 10m window keeps one that fails on every run
+              # of its timer a single alert.
               {
-                # An average, not the current state: a service on a timer leaves
-                # `failed` at every new try, and one failed try that the next
-                # run fixes needs no alert.
                 alert  = "VmServiceFailed"
-                expr   = "(avg_over_time(node_systemd_unit_state{job=\"node-vms\",state=\"failed\"}[10m]) > 0.5) * on (instance) group_left (nodename) node_uname_info"
-                for    = "5m"
+                expr   = "(max_over_time(node_systemd_unit_state{job=\"node-vms\",state=\"failed\"}[10m]) == 1) * on (instance) group_left (nodename) node_uname_info"
                 labels = { severity = "warning" }
                 annotations = {
                   summary     = "{{ $labels.name }} failed on {{ $labels.nodename }}"
-                  description = "It stays down, or fails on every new try."
+                  description = "journalctl -u {{ $labels.name }} shows why (add --user for the login user's services)."
                 }
               },
               {
                 # Restart=always without a start limit never reaches `failed`.
-                alert  = "VmServiceCrashlooping"
-                expr   = "(increase(node_systemd_service_restart_total{job=\"node-vms\"}[15m]) > 5) * on (instance) group_left (nodename) node_uname_info"
-                for    = "5m"
+                alert  = "VmServiceRestarted"
+                expr   = "(increase(node_systemd_service_restart_total{job=\"node-vms\"}[10m]) > 0) * on (instance) group_left (nodename) node_uname_info"
                 labels = { severity = "warning" }
                 annotations = {
-                  summary     = "{{ $labels.name }} keeps crashing on {{ $labels.nodename }}"
-                  description = "systemd restarted it {{ $value | printf \"%.0f\" }} times in 15m."
+                  summary     = "{{ $labels.name }} stopped on {{ $labels.nodename }} and was restarted"
+                  description = "systemd restarted it {{ $value | printf \"%.0f\" }} times in the last 10m."
+                }
+              },
+              {
+                alert  = "VmCoreDump"
+                expr   = "(time() - node_coredump_last_time_seconds{job=\"node-vms\"} < 600) * on (instance) group_left (nodename) node_uname_info"
+                labels = { severity = "warning" }
+                annotations = {
+                  summary     = "{{ $labels.exe }} crashed on {{ $labels.nodename }}"
+                  description = "It dumped core: coredumpctl info {{ $labels.exe }}"
+                }
+              }
+            ]
+          },
+          {
+            name = "app-crashes"
+            rules = [
+              {
+                # The chart's KubePodCrashLooping only fires when it keeps
+                # crashing. A node that rebooted leaves the reason Unknown.
+                alert  = "AppCrashed"
+                expr   = "(max by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total[10m])) > 0) * on (namespace, pod, container) group_left (reason) max by (namespace, pod, container, reason) (kube_pod_container_status_last_terminated_reason{reason!~\"Unknown|Completed\"} == 1)"
+                labels = { severity = "warning" }
+                annotations = {
+                  summary     = "{{ $labels.container }} in {{ $labels.namespace }} crashed and was restarted"
+                  description = "Reason: {{ $labels.reason }}. kubectl -n {{ $labels.namespace }} logs {{ $labels.pod }} -c {{ $labels.container }} --previous"
                 }
               }
             ]
