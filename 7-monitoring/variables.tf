@@ -60,12 +60,13 @@ variable "proxmox_verify_ssl" {
 }
 
 variable "proxmox_targets" {
-  description = "Proxmox API endpoints to scrape, as host:port"
-  type        = list(string)
-  default = [
-    "192.168.178.200:8006",
-    "192.168.178.199:8006",
-  ]
+  description = "Proxmox API endpoints to scrape: node name to host:port"
+  type        = map(string)
+  default = {
+    proxmox-lade    = "192.168.178.200:8006"
+    proxmox-prodesk = "192.168.178.199:8006"
+    proxmox-klaas   = "192.168.178.198:8006"
+  }
 }
 
 variable "probe_targets" {
