@@ -251,7 +251,8 @@ resource "kubernetes_secret" "additional_scrape_configs" {
         job_name = "node-vms"
         static_configs = [
           {
-            targets = ["192.168.178.214:9100", "192.168.178.218:9100"]
+            # 9101: the services of rocky's login user (T3 Code, WhatsApp, agents).
+            targets = ["192.168.178.214:9100", "192.168.178.218:9100", "192.168.178.218:9101"]
           }
         ]
       }
@@ -447,15 +448,27 @@ resource "helm_release" "kube_prometheus_stack" {
                 }
               },
               {
-                # Only VMs whose node exporter runs the systemd collector: on by
-                # default on Debian, off on Arch (rocky).
+                # An average, not the current state: a service on a timer leaves
+                # `failed` at every new try, and one failed try that the next
+                # run fixes needs no alert.
                 alert  = "VmServiceFailed"
-                expr   = "(node_systemd_unit_state{job=\"node-vms\",state=\"failed\"} == 1) * on (instance) group_left (nodename) node_uname_info"
+                expr   = "(avg_over_time(node_systemd_unit_state{job=\"node-vms\",state=\"failed\"}[10m]) > 0.5) * on (instance) group_left (nodename) node_uname_info"
                 for    = "5m"
                 labels = { severity = "warning" }
                 annotations = {
                   summary     = "{{ $labels.name }} failed on {{ $labels.nodename }}"
-                  description = "systemd does not start it again by itself."
+                  description = "It stays down, or fails on every new try."
+                }
+              },
+              {
+                # Restart=always without a start limit never reaches `failed`.
+                alert  = "VmServiceCrashlooping"
+                expr   = "(increase(node_systemd_service_restart_total{job=\"node-vms\"}[15m]) > 5) * on (instance) group_left (nodename) node_uname_info"
+                for    = "5m"
+                labels = { severity = "warning" }
+                annotations = {
+                  summary     = "{{ $labels.name }} keeps crashing on {{ $labels.nodename }}"
+                  description = "systemd restarted it {{ $value | printf \"%.0f\" }} times in 15m."
                 }
               }
             ]
